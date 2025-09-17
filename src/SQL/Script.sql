@@ -39,8 +39,8 @@ CREATE TABLE criterePoste (
     id SERIAL PRIMARY KEY,
     poste_id INT NOT NULL,
     type_critere_id INT NOT NULL,   -- exemple: niveau d'étude, expérience
-    nom VARCHAR(50) NOT NULL,       -- exemple: Baccalaureat, Expérience
-    valeur_min INT,                 -- valeur minimale exigée
+    nom VARCHAR(50) NOT NULL,       -- exemple: Baccalaureat,
+    valeur_min INT,                 -- valeur minimale exigée: 5 (signifie bacc +5)
     points INT NOT NULL,            -- points attribués si critère rempli
     FOREIGN KEY (poste_id) REFERENCES poste(id),
     FOREIGN KEY (type_critere_id) REFERENCES type_critere(id)
@@ -66,8 +66,9 @@ CREATE TABLE annonce (
 CREATE TABLE historique_annonce (
     id SERIAL PRIMARY KEY,
     annonce_id INT NOT NULL,
-    statut VARCHAR(20),
     date_changement TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    ancien_statut VARCHAR(20),
+    nouveau_statut VARCHAR(20),
     motif TEXT,
     FOREIGN KEY (annonce_id) REFERENCES annonce(id)
 );
@@ -99,7 +100,7 @@ CREATE TABLE cv_candidat (
     valeur INT,               -- valeur réelle du candidat
     points_obtenus INT,       -- points obtenus selon le critère
     FOREIGN KEY (cv_id) REFERENCES cv(id),
-    FOREIGN KEY (critere_id) REFERENCES critere(id),
+    FOREIGN KEY (critere_id) REFERENCES criterePoste(id),
     FOREIGN KEY (candidat_id) REFERENCES candidat(id)
 );
 
@@ -149,6 +150,16 @@ CREATE TABLE entretien_planifie (
     FOREIGN KEY (candidat_id) REFERENCES candidat(id)
 );
    
+CREATE TABLE historique_entretien (
+    id SERIAL PRIMARY KEY,
+    ancien_statut VARCHAR(20),
+    nouveau_statut VARCHAR(20),
+    date_modification TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- date du changement
+    motif TEXT,                        -- commentaire éventuel
+    FOREIGN KEY (entretien_planifie_id) REFERENCES entretien_planifie(id)
+);
+
+
 -- ===========================
 -- Table Résultats QCM
 -- ===========================
@@ -179,6 +190,17 @@ CREATE TABLE resultat_final (
     points_total INT,
     statut VARCHAR(20), -- 'accepté', 'refusé', 'en_attente'
     FOREIGN KEY (candidat_id) REFERENCES candidat(id)
+);
+
+
+CREATE TABLE historique_resultat_final (
+    id SERIAL PRIMARY KEY,
+    resultat_final_id INT NOT NULL,      -- référence au résultat final
+    ancien_statut VARCHAR(20),           -- statut avant modification
+    nouveau_statut VARCHAR(20),          -- statut après modification
+    date_modification TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- date du changement
+    motif TEXT,                       -- commentaire éventuel
+    FOREIGN KEY (resultat_final_id) REFERENCES resultat_final(id)
 );
 
 -- ===========================
