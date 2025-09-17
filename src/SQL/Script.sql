@@ -15,7 +15,18 @@ CREATE TABLE departement (
 );
 
 -- ===========================
--- Table Posteddd
+-- Table Utilisateurs
+-- ===========================
+CREATE TABLE utilisateurs (
+    id SERIAL PRIMARY KEY,
+    nom VARCHAR(100) NOT NULL,
+    mot_de_passe VARCHAR(255) NOT NULL,
+    departement_id INT,
+    FOREIGN KEY (departement_id) REFERENCES departement(id)
+);
+
+-- ===========================
+-- Table Poste
 -- ===========================
 CREATE TABLE poste (
     id SERIAL PRIMARY KEY,
@@ -33,15 +44,15 @@ CREATE TABLE type_critere (
 );
 
 -- ===========================
--- Table Critère (pour chaque poste)
+-- Table Critère par Poste
 -- ===========================
-CREATE TABLE criterePoste (
+CREATE TABLE critere_poste (
     id SERIAL PRIMARY KEY,
     poste_id INT NOT NULL,
-    type_critere_id INT NOT NULL,   -- exemple: niveau d'étude, expérience
-    nom VARCHAR(50) NOT NULL,       -- exemple: Baccalaureat,
-    valeur_min INT,                 -- valeur minimale exigée: 5 (signifie bacc +5)
-    points INT NOT NULL,            -- points attribués si critère rempli
+    type_critere_id INT NOT NULL,
+    nom VARCHAR(50) NOT NULL,
+    valeur_min INT,
+    points INT NOT NULL,
     FOREIGN KEY (poste_id) REFERENCES poste(id),
     FOREIGN KEY (type_critere_id) REFERENCES type_critere(id)
 );
@@ -54,9 +65,9 @@ CREATE TABLE annonce (
     poste_id INT NOT NULL,
     titre VARCHAR(100) NOT NULL,
     description TEXT,
-    statut VARCHAR(20)  DEFAULT 'ouverte', -- 'ouverte', 'fermée', 'archivée'
-    date_publication DATE,
-    date_expiration DATE,
+    statut VARCHAR(20) DEFAULT 'ouverte', -- 'ouverte', 'fermée', 'archivée'
+    date_publication TIMESTAMP,
+    date_expiration TIMESTAMP,
     FOREIGN KEY (poste_id) REFERENCES poste(id)
 );
 
@@ -66,7 +77,7 @@ CREATE TABLE annonce (
 CREATE TABLE historique_annonce (
     id SERIAL PRIMARY KEY,
     annonce_id INT NOT NULL,
-    date_changement TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    date_modification TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     ancien_statut VARCHAR(20),
     nouveau_statut VARCHAR(20),
     motif TEXT,
@@ -85,23 +96,22 @@ CREATE TABLE candidat (
     email VARCHAR(100),
     sexe CHAR(1), -- 'M' ou 'F'
     date_naissance DATE,
-    date_candidature DATE DEFAULT CURRENT_DATE,
+    date_candidature TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (annonce_id) REFERENCES annonce(id)
 );
 
 -- ===========================
--- Table CV
+-- Table CV du Candidat
 -- ===========================
 CREATE TABLE cv_candidat (
     id SERIAL PRIMARY KEY,
     candidat_id INT NOT NULL,
     chemin_fichier VARCHAR(255),
     critere_id INT NOT NULL,
-    valeur INT,               -- valeur réelle du candidat
-    points_obtenus INT,       -- points obtenus selon le critère
-    FOREIGN KEY (cv_id) REFERENCES cv(id),
-    FOREIGN KEY (critere_id) REFERENCES criterePoste(id),
-    FOREIGN KEY (candidat_id) REFERENCES candidat(id)
+    valeur INT,
+    points_obtenus INT,
+    FOREIGN KEY (candidat_id) REFERENCES candidat(id),
+    FOREIGN KEY (critere_id) REFERENCES critere_poste(id)
 );
 
 -- ===========================
@@ -127,12 +137,12 @@ CREATE TABLE choix_qcm (
 );
 
 -- ===========================
--- Table Entretien
+-- Table Critères Entretien
 -- ===========================
-CREATE TABLE critereEntretien (
+CREATE TABLE critere_entretien (
     id SERIAL PRIMARY KEY,
     poste_id INT NOT NULL,
-    Qualification TEXT NOT NULL,
+    qualification TEXT NOT NULL,
     points_max INT NOT NULL,
     FOREIGN KEY (poste_id) REFERENCES poste(id)
 );
@@ -143,22 +153,25 @@ CREATE TABLE critereEntretien (
 CREATE TABLE entretien_planifie (
     id SERIAL PRIMARY KEY,
     candidat_id INT NOT NULL,
-    date_entretien DATE NOT NULL,
-    duree_ INT,
-    lieu VARCHAR(100) DEFAULT 'enligne', -- 'enligne' ou adresse physique
+    date_entretien TIMESTAMP NOT NULL,
+    duree INT,
+    lieu VARCHAR(100) DEFAULT 'en ligne',
     statut VARCHAR(20) DEFAULT 'prévu', -- 'prévu', 'réalisé', 'annulé'
     FOREIGN KEY (candidat_id) REFERENCES candidat(id)
 );
-   
+
+-- ===========================
+-- Table Historique des Entretiens
+-- ===========================
 CREATE TABLE historique_entretien (
     id SERIAL PRIMARY KEY,
+    entretien_planifie_id INT NOT NULL,
     ancien_statut VARCHAR(20),
     nouveau_statut VARCHAR(20),
-    date_modification TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- date du changement
-    motif TEXT,                        -- commentaire éventuel
+    date_modification TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    motif TEXT,
     FOREIGN KEY (entretien_planifie_id) REFERENCES entretien_planifie(id)
 );
-
 
 -- ===========================
 -- Table Résultats QCM
@@ -169,7 +182,6 @@ CREATE TABLE resultat_qcm (
     points_total INT,
     FOREIGN KEY (candidat_id) REFERENCES candidat(id)
 );
-
 
 -- ===========================
 -- Table Résultats Entretien
@@ -192,14 +204,16 @@ CREATE TABLE resultat_final (
     FOREIGN KEY (candidat_id) REFERENCES candidat(id)
 );
 
-
+-- ===========================
+-- Historique Résultat Final
+-- ===========================
 CREATE TABLE historique_resultat_final (
     id SERIAL PRIMARY KEY,
-    resultat_final_id INT NOT NULL,      -- référence au résultat final
-    ancien_statut VARCHAR(20),           -- statut avant modification
-    nouveau_statut VARCHAR(20),          -- statut après modification
-    date_modification TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- date du changement
-    motif TEXT,                       -- commentaire éventuel
+    resultat_final_id INT NOT NULL,
+    ancien_statut VARCHAR(20),
+    nouveau_statut VARCHAR(20),
+    date_modification TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    motif TEXT,
     FOREIGN KEY (resultat_final_id) REFERENCES resultat_final(id)
 );
 
@@ -215,9 +229,9 @@ CREATE TABLE employe (
     email VARCHAR(100),
     telephone VARCHAR(20),
     poste_id INT NOT NULL,
-    date_embauche DATE,
+    date_embauche TIMESTAMP,
     FOREIGN KEY (candidat_id) REFERENCES candidat(id),
-    FOREIGN KEY (cv_id) REFERENCES cv(id),
+    FOREIGN KEY (cv_id) REFERENCES cv_candidat(id),
     FOREIGN KEY (poste_id) REFERENCES poste(id)
 );
 
@@ -227,9 +241,22 @@ CREATE TABLE employe (
 CREATE TABLE contrat_essai (
     id SERIAL PRIMARY KEY,
     employe_id INT NOT NULL,
-    date_debut DATE NOT NULL,
+    date_debut TIMESTAMP NOT NULL,
     duree_mois INT NOT NULL,
     type_contrat VARCHAR(50),
     statut VARCHAR(20) DEFAULT 'active', -- 'active', 'terminé', 'renouvelé'
     FOREIGN KEY (employe_id) REFERENCES employe(id)
+);
+
+-- ===========================
+-- Historique Contrat d'Essai
+-- ===========================
+CREATE TABLE historique_contrat_essai (
+    id SERIAL PRIMARY KEY,
+    contrat_essai_id INT NOT NULL,
+    ancien_statut VARCHAR(20),
+    nouveau_statut VARCHAR(20),
+    date_modification TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    motif TEXT,
+    FOREIGN KEY (contrat_essai_id) REFERENCES contrat_essai(id)
 );
