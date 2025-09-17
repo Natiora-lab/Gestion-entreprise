@@ -15,7 +15,7 @@ CREATE TABLE departement (
 );
 
 -- ===========================
--- Table Poste
+-- Table Posteddd
 -- ===========================
 CREATE TABLE poste (
     id SERIAL PRIMARY KEY,
@@ -35,7 +35,7 @@ CREATE TABLE type_critere (
 -- ===========================
 -- Table Critère (pour chaque poste)
 -- ===========================
-CREATE TABLE critere (
+CREATE TABLE criterePoste (
     id SERIAL PRIMARY KEY,
     poste_id INT NOT NULL,
     type_critere_id INT NOT NULL,   -- exemple: niveau d'étude, expérience
@@ -91,24 +91,16 @@ CREATE TABLE candidat (
 -- ===========================
 -- Table CV
 -- ===========================
-CREATE TABLE cv (
+CREATE TABLE cv_candidat (
     id SERIAL PRIMARY KEY,
     candidat_id INT NOT NULL,
     chemin_fichier VARCHAR(255),
-    FOREIGN KEY (candidat_id) REFERENCES candidat(id)
-);
-
--- ===========================
--- Table Critère du Candidat
--- ===========================
-CREATE TABLE critere_candidat (
-    id SERIAL PRIMARY KEY,
-    cv_id INT NOT NULL,
     critere_id INT NOT NULL,
     valeur INT,               -- valeur réelle du candidat
     points_obtenus INT,       -- points obtenus selon le critère
     FOREIGN KEY (cv_id) REFERENCES cv(id),
-    FOREIGN KEY (critere_id) REFERENCES critere(id)
+    FOREIGN KEY (critere_id) REFERENCES critere(id),
+    FOREIGN KEY (candidat_id) REFERENCES candidat(id)
 );
 
 -- ===========================
@@ -136,10 +128,10 @@ CREATE TABLE choix_qcm (
 -- ===========================
 -- Table Entretien
 -- ===========================
-CREATE TABLE entretien (
+CREATE TABLE critereEntretien (
     id SERIAL PRIMARY KEY,
     poste_id INT NOT NULL,
-    question TEXT NOT NULL,
+    Qualification TEXT NOT NULL,
     points_max INT NOT NULL,
     FOREIGN KEY (poste_id) REFERENCES poste(id)
 );
@@ -150,16 +142,13 @@ CREATE TABLE entretien (
 CREATE TABLE entretien_planifie (
     id SERIAL PRIMARY KEY,
     candidat_id INT NOT NULL,
-    entretien_id INT NOT NULL,
     date_entretien DATE NOT NULL,
-    heure_debut TIME,
-    heure_fin TIME,
-    intervieweur VARCHAR(100),
-    statut VARCHAR(20) DEFAULT 'prévu',
-    FOREIGN KEY (candidat_id) REFERENCES candidat(id),
-    FOREIGN KEY (entretien_id) REFERENCES entretien(id)
+    duree_ INT,
+    lieu VARCHAR(100) DEFAULT 'enligne', -- 'enligne' ou adresse physique
+    statut VARCHAR(20) DEFAULT 'prévu', -- 'prévu', 'réalisé', 'annulé'
+    FOREIGN KEY (candidat_id) REFERENCES candidat(id)
 );
-
+   
 -- ===========================
 -- Table Résultats QCM
 -- ===========================
@@ -170,15 +159,6 @@ CREATE TABLE resultat_qcm (
     FOREIGN KEY (candidat_id) REFERENCES candidat(id)
 );
 
--- Détails des réponses QCM
-CREATE TABLE resultat_qcm_detail (
-    id SERIAL PRIMARY KEY,
-    resultat_qcm_id INT NOT NULL,
-    choix_qcm_id INT NOT NULL,
-    est_correct BOOLEAN,
-    FOREIGN KEY (resultat_qcm_id) REFERENCES resultat_qcm(id),
-    FOREIGN KEY (choix_qcm_id) REFERENCES choix_qcm(id)
-);
 
 -- ===========================
 -- Table Résultats Entretien
@@ -228,6 +208,6 @@ CREATE TABLE contrat_essai (
     date_debut DATE NOT NULL,
     duree_mois INT NOT NULL,
     type_contrat VARCHAR(50),
-    statut VARCHAR(20) DEFAULT 'actif',
+    statut VARCHAR(20) DEFAULT 'active', -- 'active', 'terminé', 'renouvelé'
     FOREIGN KEY (employe_id) REFERENCES employe(id)
 );
